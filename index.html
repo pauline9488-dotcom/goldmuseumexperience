@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>礦坑台車句型拉霸機</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+      background-color: #FAF8F5;
+      color: #1E293B;
+      user-select: none;
+    }
+
+    /* Crisp Slot Reel Window */
+    .slot-box {
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 22%, #ffffff 78%, #e2e8f0 100%);
+      border: 4px solid #f59e0b;
+      box-shadow: inset 0 3px 6px rgba(15, 23, 42, 0.12), 0 4px 0 #d97706;
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .slot-box:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 3px 6px rgba(15, 23, 42, 0.12), 0 2px 0 #d97706;
+    }
+
+    /* Highlighted Slot While Spoken */
+    .slot-speaking {
+      background: #fef08a !important;
+      border-color: #eab308 !important;
+      transform: scale(1.06);
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.45), 0 4px 0 #ca8a04 !important;
+    }
+
+    /* Slot Spin Blur Effect */
+    @keyframes slotBlur {
+      0% { transform: translateY(-16%); filter: blur(1.5px); }
+      50% { transform: translateY(16%); filter: blur(2.5px); }
+      100% { transform: translateY(-16%); filter: blur(1.5px); }
+    }
+    .spinning {
+      animation: slotBlur 0.11s linear infinite;
+    }
+
+    /* Primary 3D Buttons */
+    .btn-spin {
+      background: linear-gradient(180deg, #facc15 0%, #f59e0b 100%);
+      border: 3px solid #92400e;
+      box-shadow: 0 6px 0 #92400e;
+      color: #451a03;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-spin:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #92400e;
+    }
+    .btn-spin:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-read {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 3px solid #075985;
+      box-shadow: 0 6px 0 #075985;
+      color: #ffffff;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-read:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #075985;
+    }
+    .btn-read:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* Active Sentence Highlight While Reading */
+    .row-speaking {
+      background-color: #fef08a !important;
+      border-color: #eab308 !important;
+      transform: scale(1.015);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center px-3 py-4 sm:px-6 sm:py-6">
+
+  <main class="relative w-full max-w-5xl bg-white rounded-3xl border-4 border-amber-400 shadow-xl p-4 sm:p-8 flex flex-col gap-5 sm:gap-6">
+
+    <!-- Minimal Mute / Sound FX Toggle in Top-Right Corner -->
+    <button id="sfxToggleBtn" onclick="toggleSfx()" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-10 h-10 rounded-full bg-stone-100 hover:bg-amber-100 border-2 border-stone-200 text-stone-600 flex items-center justify-center text-lg transition cursor-pointer" title="切換拉霸音效">
+      🔔
+    </button>
+
+    <!-- Minimal Header with Clean Mining Trolley / Tunnel Icon -->
+    <header class="flex flex-col items-center gap-3 pb-3 border-b-2 border-amber-100">
+      <div class="flex items-center justify-center gap-3 pr-8 sm:pr-0">
+        <!-- Simple Mining Trolley & Tunnel Arch Icon -->
+        <svg class="w-12 h-10 sm:w-14 sm:h-12 shrink-0" viewBox="0 0 120 90" fill="none">
+          <!-- Subtle Tunnel Arch Backdrop -->
+          <path d="M16 81 V42 A44 36 0 0 1 104 42 V81" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round"/>
+          <!-- Gold Nuggets inside Cart -->
+          <polygon points="36,36 47,20 58,36" fill="#FACC15" stroke="#B45309" stroke-width="2.5"/>
+          <polygon points="53,36 65,17 77,36" fill="#FDE047" stroke="#B45309" stroke-width="2.5"/>
+          <polygon points="69,36 80,22 90,36" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/>
+          <!-- Trolley Body -->
+          <path d="M26 36 H94 L84 62 H36 L26 36 Z" fill="#92400E" stroke="#451A03" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="23" y="33" width="74" height="6" rx="3" fill="#64748B" stroke="#1E293B" stroke-width="2.5"/>
+          <!-- Iron Wheels -->
+          <circle cx="44" cy="70" r="8.5" fill="#475569" stroke="#0F172A" stroke-width="3"/>
+          <circle cx="76" cy="70" r="8.5" fill="#475569" stroke="#0F172A" stroke-width="3"/>
+          <!-- Track Rail -->
+          <line x1="10" y1="81" x2="110" y2="81" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+
+        <h1 class="text-xl sm:text-3xl font-black text-amber-900 tracking-wide">
+          礦坑台車句型拉霸機
+        </h1>
+      </div>
+
+      <!-- Prominent Two-Tab Stage Switcher -->
+      <nav class="flex items-center bg-stone-100 p-1.5 rounded-2xl border-2 border-stone-200 w-full max-w-xl" role="tablist">
+        <button id="tabStage1" onclick="switchStage(1)" role="tab" aria-selected="true"
+          class="flex-1 py-2.5 px-3 sm:px-5 rounded-xl font-black text-sm sm:text-lg transition-all cursor-pointer bg-amber-500 text-white shadow-sm">
+          第一階段：礦坑台車 (Stage 1)
+        </button>
+        <button id="tabStage2" onclick="switchStage(2)" role="tab" aria-selected="false"
+          class="flex-1 py-2.5 px-3 sm:px-5 rounded-xl font-black text-sm sm:text-lg transition-all cursor-pointer text-stone-600 hover:text-stone-900">
+          第二階段：礦坑隧道 (Stage 2)
+        </button>
+      </nav>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- STAGE 1 VIEW: 3 Stacked Sentence Rows                                 -->
+    <!-- ===================================================================== -->
+    <section id="stage1View" class="flex flex-col gap-3.5 sm:gap-4">
+      <p class="text-center text-xs sm:text-sm font-bold text-slate-500">
+        按下拉霸決定三個單字，請同學一次念完這三句話！（點擊單字框也可手動切換）
+      </p>
+
+      <!-- Row 1 -->
+      <div id="s1Row0" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-4 bg-amber-50/70 border-2 border-amber-200 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 transition-all duration-200">
+        <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-amber-500 text-white font-black text-lg sm:text-xl flex items-center justify-center shrink-0">1</span>
+        <span class="text-2xl sm:text-4xl font-bold text-slate-800">The trolley went</span>
+        <button id="s1SlotBtn0" onclick="toggleStage1Slot(0)" class="slot-box min-w-[135px] sm:min-w-[175px] h-13 sm:h-16 px-4 rounded-2xl flex items-center justify-center cursor-pointer overflow-hidden" title="點擊切換單字">
+          <span id="s1SlotWord0" class="text-2xl sm:text-4xl font-black text-amber-600">fast</span>
+        </button>
+        <span class="text-2xl sm:text-4xl font-bold text-slate-800">.</span>
+      </div>
+
+      <!-- Row 2 -->
+      <div id="s1Row1" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-4 bg-amber-50/70 border-2 border-amber-200 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 transition-all duration-200">
+        <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-amber-500 text-white font-black text-lg sm:text-xl flex items-center justify-center shrink-0">2</span>
+        <span class="text-2xl sm:text-4xl font-bold text-slate-800">The ride was</span>
+        <button id="s1SlotBtn1" onclick="toggleStage1Slot(1)" class="slot-box min-w-[155px] sm:min-w-[200px] h-13 sm:h-16 px-4 rounded-2xl flex items-center justify-center cursor-pointer overflow-hidden" title="點擊切換單字">
+          <span id="s1SlotWord1" class="text-2xl sm:text-4xl font-black text-emerald-600">smooth</span>
+        </button>
+        <span class="text-2xl sm:text-4xl font-bold text-slate-800">.</span>
+      </div>
+
+      <!-- Row 3 -->
+      <div id="s1Row2" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-4 bg-amber-50/70 border-2 border-amber-200 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 transition-all duration-200">
+        <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-amber-500 text-white font-black text-lg sm:text-xl flex items-center justify-center shrink-0">3</span>
+        <span class="text-2xl sm:text-4xl font-bold text-slate-800">The Trolley Ride was</span>
+        <button id="s1SlotBtn2" onclick="toggleStage1Slot(2)" class="slot-box min-w-[135px] sm:min-w-[175px] h-13 sm:h-16 px-4 rounded-2xl flex items-center justify-center cursor-pointer overflow-hidden" title="點擊切換單字">
+          <span id="s1SlotWord2" class="text-2xl sm:text-4xl font-black text-rose-600">fun</span>
+        </button>
+        <span class="text-2xl sm:text-4xl font-bold text-slate-800">!</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STAGE 2 VIEW: Single 4-Adjective Tunnel Sentence                      -->
+    <!-- ===================================================================== -->
+    <section id="stage2View" class="hidden flex-col gap-4">
+      <p class="text-center text-xs sm:text-sm font-bold text-slate-500">
+        按下拉霸決定四個形容詞，請同學完整念出描述礦坑隧道的句子！（點擊單字框也可手動切換）
+      </p>
+
+      <div id="s2SentenceBox" class="bg-amber-50/70 border-2 border-amber-200 rounded-3xl px-5 py-7 sm:px-10 sm:py-10 transition-all duration-200 flex flex-col items-center justify-center gap-4 sm:gap-6">
+        <!-- Line 1: Subject + Verb + Adj 1 + Adj 2 -->
+        <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 text-2xl sm:text-4xl lg:text-[2.6rem] font-bold text-slate-800 leading-relaxed">
+          <span>The tunnel was</span>
+
+          <!-- Slot 1: long / short -->
+          <span class="inline-flex items-baseline gap-1">
+            <button id="s2SlotBtn0" onclick="toggleStage2Slot(0)" class="slot-box min-w-[125px] sm:min-w-[165px] h-14 sm:h-18 px-4 rounded-2xl inline-flex items-center justify-center cursor-pointer overflow-hidden" title="點擊切換 long / short">
+              <span id="s2SlotWord0" class="text-2xl sm:text-4xl font-black text-amber-600">long</span>
+            </button>
+            <span class="font-black text-slate-800">,</span>
+          </span>
+
+          <!-- Slot 2: bright / dark -->
+          <span class="inline-flex items-baseline gap-1">
+            <button id="s2SlotBtn1" onclick="toggleStage2Slot(1)" class="slot-box min-w-[135px] sm:min-w-[180px] h-14 sm:h-18 px-4 rounded-2xl inline-flex items-center justify-center cursor-pointer overflow-hidden" title="點擊切換 bright / dark">
+              <span id="s2SlotWord1" class="text-2xl sm:text-4xl font-black text-sky-600">bright</span>
+            </button>
+            <span class="font-black text-slate-800">,</span>
+          </span>
+        </div>
+
+        <!-- Line 2: Adj 3 + "and" + Adj 4 + "." -->
+        <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 text-2xl sm:text-4xl lg:text-[2.6rem] font-bold text-slate-800 leading-relaxed">
+          <!-- Slot 3: cool / hot -->
+          <button id="s2SlotBtn2" onclick="toggleStage2Slot(2)" class="slot-box min-w-[120px] sm:min-w-[155px] h-14 sm:h-18 px-4 rounded-2xl inline-flex items-center justify-center cursor-pointer overflow-hidden" title="點擊切換 cool / hot">
+            <span id="s2SlotWord2" class="text-2xl sm:text-4xl font-black text-emerald-600">cool</span>
+          </button>
+
+          <span>and</span>
+
+          <!-- Slot 4: wet / dry -->
+          <span class="inline-flex items-baseline gap-1">
+            <button id="s2SlotBtn3" onclick="toggleStage2Slot(3)" class="slot-box min-w-[115px] sm:min-w-[150px] h-14 sm:h-18 px-4 rounded-2xl inline-flex items-center justify-center cursor-pointer overflow-hidden" title="點擊切換 wet / dry">
+              <span id="s2SlotWord3" class="text-2xl sm:text-4xl font-black text-rose-600">wet</span>
+            </button>
+            <span class="font-black text-slate-800">.</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Action Controls: SPIN and READ (+ Speed Toggle) -->
+    <footer class="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 pt-1">
+      <!-- Button 1: SPIN -->
+      <button id="spinBtn" onclick="handleSpin()" class="btn-spin w-full sm:w-auto px-8 py-3.5 sm:py-4 rounded-2xl font-black text-xl sm:text-2xl flex items-center justify-center gap-2.5 cursor-pointer">
+        <span class="text-2xl sm:text-3xl">🎰</span>
+        <span>拉霸 (SPIN)</span>
+      </button>
+
+      <!-- Button 2: READ + Speed Pill -->
+      <div class="w-full sm:w-auto flex items-center gap-2">
+        <button id="readBtn" onclick="handleRead()" class="btn-read flex-1 sm:flex-initial px-7 py-3.5 sm:py-4 rounded-2xl font-black text-xl sm:text-2xl flex items-center justify-center gap-2.5 cursor-pointer">
+          <span class="text-2xl sm:text-3xl">🔊</span>
+          <span id="readBtnLabel">朗讀全部 (Read All)</span>
+        </button>
+
+        <button id="speedToggleBtn" onclick="toggleSpeed()" class="px-3.5 py-3.5 sm:py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-700 font-black text-sm sm:text-base transition cursor-pointer shrink-0" title="切換語速">
+          1.0x
+        </button>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+     * STAGE 1 & STAGE 2 DATA CONFIGURATION
+     * ========================================================================= */
+    const STAGE1_SENTENCES = [
+      { stem: "The trolley went", punct: ".", words: ["fast", "slow"], color: "text-amber-600" },
+      { stem: "The ride was", punct: ".", words: ["smooth", "bumpy"], color: "text-emerald-600" },
+      { stem: "The Trolley Ride was", punct: "!", words: ["fun", "boring"], color: "text-rose-600" }
+    ];
+
+    const STAGE2_SLOTS = [
+      { words: ["long", "short"], color: "text-amber-600" },
+      { words: ["bright", "dark"], color: "text-sky-600" },
+      { words: ["cool", "hot"], color: "text-emerald-600" },
+      { words: ["wet", "dry"], color: "text-rose-600" }
+    ];
+
+    let currentStage = 1;
+    let s1Indices = [0, 0, 0];
+    let s2Indices = [0, 0, 0, 0];
+    let isSpinning = false;
+    let isSpeaking = false;
+    let speechRate = 1.0;
+    let sfxEnabled = true;
+
+    /* =========================================================================
+     * RETRO WEB AUDIO SOUND EFFECTS (NO EXTERNAL FILES)
+     * ========================================================================= */
+    let audioCtx = null;
+
+    function playTone(freq, type = 'triangle', duration = 0.08, gainVal = 0.13, delay = 0) {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {
+        // Ignore if audio context blocked
+      }
+    }
+
+    function playTickSound() {
+      playTone(460, 'square', 0.04, 0.06, 0);
+    }
+
+    function playStopDing(pitchOffset = 0) {
+      playTone(660 + pitchOffset, 'sine', 0.14, 0.14, 0);
+    }
+
+    function playWinChime() {
+      playTone(587.33, 'triangle', 0.12, 0.14, 0);     // D5
+      playTone(739.99, 'triangle', 0.12, 0.14, 0.09);  // F#5
+      playTone(880.00, 'triangle', 0.24, 0.16, 0.18);  // A5
+    }
+
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      const btn = document.getElementById('sfxToggleBtn');
+      btn.textContent = sfxEnabled ? '🔔' : '🔕';
+      btn.classList.toggle('opacity-50', !sfxEnabled);
+    }
+
+    /* =========================================================================
+     * STAGE SWITCHER
+     * ========================================================================= */
+    function switchStage(stageNum) {
+      if (isSpinning) return;
+      stopSpeech();
+      currentStage = stageNum;
+
+      const tab1 = document.getElementById('tabStage1');
+      const tab2 = document.getElementById('tabStage2');
+      const view1 = document.getElementById('stage1View');
+      const view2 = document.getElementById('stage2View');
+      const readLabel = document.getElementById('readBtnLabel');
+
+      if (stageNum === 1) {
+        tab1.className = "flex-1 py-2.5 px-3 sm:px-5 rounded-xl font-black text-sm sm:text-lg transition-all cursor-pointer bg-amber-500 text-white shadow-sm";
+        tab1.setAttribute('aria-selected', 'true');
+        tab2.className = "flex-1 py-2.5 px-3 sm:px-5 rounded-xl font-black text-sm sm:text-lg transition-all cursor-pointer text-stone-600 hover:text-stone-900";
+        tab2.setAttribute('aria-selected', 'false');
+
+        view1.classList.remove('hidden');
+        view1.classList.add('flex');
+        view2.classList.add('hidden');
+        view2.classList.remove('flex');
+        readLabel.textContent = "朗讀全部 (Read All)";
+      } else {
+        tab2.className = "flex-1 py-2.5 px-3 sm:px-5 rounded-xl font-black text-sm sm:text-lg transition-all cursor-pointer bg-amber-500 text-white shadow-sm";
+        tab2.setAttribute('aria-selected', 'true');
+        tab1.className = "flex-1 py-2.5 px-3 sm:px-5 rounded-xl font-black text-sm sm:text-lg transition-all cursor-pointer text-stone-600 hover:text-stone-900";
+        tab1.setAttribute('aria-selected', 'false');
+
+        view2.classList.remove('hidden');
+        view2.classList.add('flex');
+        view1.classList.add('hidden');
+        view1.classList.remove('flex');
+        readLabel.textContent = "朗讀句子 (Read Sentence)";
+      }
+    }
+
+    /* =========================================================================
+     * MANUAL SINGLE-SLOT CLICK TOGGLES
+     * ========================================================================= */
+    function toggleStage1Slot(idx) {
+      if (isSpinning) return;
+      stopSpeech();
+      s1Indices[idx] = (s1Indices[idx] + 1) % STAGE1_SENTENCES[idx].words.length;
+      const wordEl = document.getElementById(`s1SlotWord${idx}`);
+      wordEl.textContent = STAGE1_SENTENCES[idx].words[s1Indices[idx]];
+      playStopDing(idx * 60);
+    }
+
+    function toggleStage2Slot(idx) {
+      if (isSpinning) return;
+      stopSpeech();
+      s2Indices[idx] = (s2Indices[idx] + 1) % STAGE2_SLOTS[idx].words.length;
+      const wordEl = document.getElementById(`s2SlotWord${idx}`);
+      wordEl.textContent = STAGE2_SLOTS[idx].words[s2Indices[idx]];
+      playStopDing(idx * 50);
+    }
+
+    /* =========================================================================
+     * STAGGERED SLOT SPIN LOGIC
+     * ========================================================================= */
+    function handleSpin() {
+      if (isSpinning) return;
+      stopSpeech();
+
+      if (currentStage === 1) {
+        spinSlots({
+          count: 3,
+          stopDelays: [650, 1050, 1450],
+          getWords: (i) => STAGE1_SENTENCES[i].words,
+          getWordEl: (i) => document.getElementById(`s1SlotWord${i}`),
+          onFinish: (results) => { s1Indices = results; }
+        });
+      } else {
+        spinSlots({
+          count: 4,
+          stopDelays: [550, 850, 1150, 1450],
+          getWords: (i) => STAGE2_SLOTS[i].words,
+          getWordEl: (i) => document.getElementById(`s2SlotWord${i}`),
+          onFinish: (results) => { s2Indices = results; }
+        });
+      }
+    }
+
+    function spinSlots({ count, stopDelays, getWords, getWordEl, onFinish }) {
+      isSpinning = true;
+      const spinBtn = document.getElementById('spinBtn');
+      const readBtn = document.getElementById('readBtn');
+      spinBtn.disabled = true;
+      readBtn.disabled = true;
+
+      const finalResults = [];
+      const intervals = [];
+
+      for (let i = 0; i < count; i++) {
+        const words = getWords(i);
+        finalResults[i] = Math.floor(Math.random() * words.length);
+        const wordEl = getWordEl(i);
+        wordEl.classList.add('spinning');
+
+        let tickCount = 0;
+        intervals[i] = setInterval(() => {
+          tickCount++;
+          wordEl.textContent = words[tickCount % words.length];
+          if (i === 0) playTickSound();
+        }, 75);
+
+        setTimeout(() => {
+          clearInterval(intervals[i]);
+          wordEl.classList.remove('spinning');
+          wordEl.textContent = words[finalResults[i]];
+
+          if (i < count - 1) {
+            playStopDing(i * 65);
+          } else {
+            playWinChime();
+            onFinish(finalResults);
+            isSpinning = false;
+            spinBtn.disabled = false;
+            readBtn.disabled = false;
+          }
+        }, stopDelays[i]);
+      }
+    }
+
+    /* =========================================================================
+     * WEB SPEECH API TEXT-TO-SPEECH WITH SYNC HIGHLIGHTING
+     * ========================================================================= */
+    function toggleSpeed() {
+      speechRate = speechRate === 1.0 ? 0.75 : 1.0;
+      document.getElementById('speedToggleBtn').textContent = speechRate === 1.0 ? '1.0x' : '0.75x';
+    }
+
+    function clearAllHighlights() {
+      for (let i = 0; i < 3; i++) {
+        document.getElementById(`s1Row${i}`).classList.remove('row-speaking');
+      }
+      document.getElementById('s2SentenceBox').classList.remove('row-speaking');
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`s2SlotBtn${i}`).classList.remove('slot-speaking');
+      }
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      isSpeaking = false;
+      clearAllHighlights();
+    }
+
+    function getEnglishVoice() {
+      const voices = window.speechSynthesis.getVoices();
+      return (
+        voices.find(v => v.lang === 'en-US' && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha'))) ||
+        voices.find(v => v.lang.startsWith('en-US')) ||
+        voices.find(v => v.lang.startsWith('en')) ||
+        null
+      );
+    }
+
+    function handleRead() {
+      if (!('speechSynthesis' in window)) return;
+      stopSpeech();
+      isSpeaking = true;
+
+      if (currentStage === 1) {
+        readStage1Sequential(0);
+      } else {
+        readStage2Sentence();
+      }
+    }
+
+    // Stage 1: Read all 3 sentences one by one and highlight each row
+    function readStage1Sequential(index) {
+      clearAllHighlights();
+      if (index >= STAGE1_SENTENCES.length) {
+        isSpeaking = false;
+        return;
+      }
+
+      const item = STAGE1_SENTENCES[index];
+      const word = item.words[s1Indices[index]];
+      const fullText = `${item.stem} ${word}${item.punct}`;
+
+      document.getElementById(`s1Row${index}`).classList.add('row-speaking');
+
+      const utter = new SpeechSynthesisUtterance(fullText);
+      const voice = getEnglishVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = 'en-US';
+      utter.rate = speechRate;
+
+      utter.onend = () => {
+        if (!isSpeaking) return;
+        setTimeout(() => {
+          if (isSpeaking) readStage1Sequential(index + 1);
+        }, 260);
+      };
+
+      utter.onerror = () => {
+        stopSpeech();
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    // Stage 2: Read the 4-adjective sentence and highlight each adjective slot in sync
+    function readStage2Sentence() {
+      const w0 = STAGE2_SLOTS[0].words[s2Indices[0]];
+      const w1 = STAGE2_SLOTS[1].words[s2Indices[1]];
+      const w2 = STAGE2_SLOTS[2].words[s2Indices[2]];
+      const w3 = STAGE2_SLOTS[3].words[s2Indices[3]];
+
+      const fullSentence = `The tunnel was ${w0}, ${w1}, ${w2} and ${w3}.`;
+
+      // Calculate exact character positions of each adjective in fullSentence
+      const prefix = "The tunnel was ";
+      const idx0 = prefix.length;
+      const idx1 = idx0 + w0.length + 2; // ", "
+      const idx2 = idx1 + w1.length + 2; // ", "
+      const idx3 = idx2 + w2.length + 5; // " and "
+
+      const spans = [
+        { slot: 0, start: idx0, end: idx0 + w0.length },
+        { slot: 1, start: idx1, end: idx1 + w1.length },
+        { slot: 2, start: idx2, end: idx2 + w2.length },
+        { slot: 3, start: idx3, end: idx3 + w3.length }
+      ];
+
+      const sentenceBox = document.getElementById('s2SentenceBox');
+      sentenceBox.classList.add('row-speaking');
+
+      const utter = new SpeechSynthesisUtterance(fullSentence);
+      const voice = getEnglishVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = 'en-US';
+      utter.rate = speechRate;
+
+      // Sync slot highlight via onboundary word events
+      utter.onboundary = (event) => {
+        if (!isSpeaking || event.name !== 'word') return;
+        const charIdx = event.charIndex;
+        for (let i = 0; i < 4; i++) {
+          document.getElementById(`s2SlotBtn${i}`).classList.remove('slot-speaking');
+        }
+        const matched = spans.find(s => charIdx >= s.start - 1 && charIdx <= s.end);
+        if (matched) {
+          document.getElementById(`s2SlotBtn${matched.slot}`).classList.add('slot-speaking');
+        }
+      };
+
+      utter.onend = () => {
+        stopSpeech();
+      };
+
+      utter.onerror = () => {
+        stopSpeech();
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    // Ensure voices are preloaded in browsers
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+  </script>
+</body>
+</html>
